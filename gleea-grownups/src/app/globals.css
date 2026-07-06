@@ -1,0 +1,45 @@
+@import url('https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Hanken+Grotesk:wght@400;500;600;700&display=swap');
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #33302a;
+  color: #33302a;
+  font-family: 'Hanken Grotesk', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: #ebd3c4;
+  color: #33302a;
+}
+
+/* Clay focus ring for text inputs, mirroring the prototype. */
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: #c05b3b !important;
+  outline: none;
+}
+
+a {
+  color: inherit;
+}
+
+/* Respect reduced-motion for the animated transitions used across views. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

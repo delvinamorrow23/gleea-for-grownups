@@ -1,0 +1,28 @@
+{
+  "name": "gleea-for-grownups",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gleea for Grownups — a gentle daily kindness text for adults. Web landing + onboarding + paid family share, with an AI-generated daily SMS backend.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.110.0",
+    "next": "^15.5.20",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "stripe": "^22.3.0",
+    "twilio": "^6.0.2",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.7",
+    "@types/react": "19.0.7",
+    "@types/react-dom": "19.0.3",
+    "typescript": "5.7.3"
+  }
+}

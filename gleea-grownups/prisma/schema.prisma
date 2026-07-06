@@ -1,0 +1,155 @@
+// Gleea for Grownups — data model (Section 4).
+//
+// This is the production schema to migrate to. The running prototype uses an
+// in-memory repository (src/lib/server/db.ts) so it works with no database; the
+// shapes match these models 1:1. To adopt Postgres: set DATABASE_URL, run
+// `npx prisma migrate dev`, then implement the Repository interface with Prisma.
+//
+// Privacy: collect the minimum needed, encrypt PII at rest where feasible, never
+// sell user data, never train models on reflections.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Cadence {
+  daily
+  every_other_day
+  weekdays
+}
+
+enum SelfFamilyMix {
+  self_only
+  alternating
+  caregiver_child
+}
+
+enum UserStatus {
+  active
+  paused
+  opted_out
+}
+
+enum SubscriptionStatus {
+  free
+  active
+  canceled
+  past_due
+}
+
+enum DayType {
+  self
+  family
+}
+
+enum SafetyStatus {
+  passed
+  fallback
+  rejected
+}
+
+enum Direction {
+  outbound
+  inbound
+}
+
+enum ConsentMethod {
+  web_checkbox
+  double_opt_in_reply
+}
+
+model User {
+  id                 String             @id @default(cuid())
+  firstName          String
+  phoneE164          String             @unique
+  timezone           String             @default("America/New_York")
+  sendTime           String             @default("08:00") // "HH:MM" local
+  cadence            Cadence            @default(daily)
+  selfFamilyMix      SelfFamilyMix      @default(alternating)
+  partnerInclusive   Boolean            @default(false)
+  status             UserStatus         @default(active)
+  subscriptionStatus SubscriptionStatus @default(free)
+  stripeCustomerId   String?            @unique
+  consentAt          DateTime?
+  consentMethod      ConsentMethod?
+  createdAt          DateTime           @default(now())
+
+  householdId String?
+  household   Household? @relation("HouseholdMembers", fields: [householdId], references: [id])
+
+  ownedHousehold   Household?        @relation("HouseholdOwner")
+  generatedPrompts GeneratedPrompt[]
+  messages         MessageLog[]
+  reflections      Reflection[]
+}
+
+// Links two or more adult users for paid family share; also the future kids bridge.
+model Household {
+  id          String   @id @default(cuid())
+  ownerUserId String   @unique
+  owner       User     @relation("HouseholdOwner", fields: [ownerUserId], references: [id])
+  members     User[]   @relation("HouseholdMembers")
+  createdAt   DateTime @default(now())
+}
+
+model GeneratedPrompt {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id])
+  dayType       DayType
+  readText      String
+  doText        String
+  shineText     String
+  modelMetadata Json
+  safetyStatus  SafetyStatus
+  createdAt     DateTime     @default(now())
+
+  messages    MessageLog[]
+  reflections Reflection[]
+
+  @@index([userId, createdAt])
+}
+
+model MessageLog {
+  id                String           @id @default(cuid())
+  userId            String
+  user              User             @relation(fields: [userId], references: [id])
+  generatedPromptId String?
+  generatedPrompt   GeneratedPrompt? @relation(fields: [generatedPromptId], references: [id])
+  direction         Direction
+  body              String
+  providerMessageId String?
+  status            String
+  timestamp         DateTime         @default(now())
+
+  @@index([userId, timestamp])
+}
+
+model Reflection {
+  id                String           @id @default(cuid())
+  userId            String
+  user              User             @relation(fields: [userId], references: [id])
+  generatedPromptId String?
+  generatedPrompt   GeneratedPrompt? @relation(fields: [generatedPromptId], references: [id])
+  responseText      String
+  inboundSafetyFlag Boolean          @default(false)
+  timestamp         DateTime         @default(now())
+
+  @@index([userId, timestamp])
+}
+
+// The small, human-approved safe bank (self/family). Seeded from
+// src/lib/server/ai/fallbackBank.ts; store here if you want it editable at runtime.
+model FallbackPrompt {
+  id        String  @id @default(cuid())
+  dayType   DayType
+  readText  String
+  doText    String
+  shineText String
+  active    Boolean @default(true)
+}
